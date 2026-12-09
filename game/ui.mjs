@@ -29,6 +29,7 @@ const paths = {
   down: '<path d="M12 4v16m-6-6 6 6 6-6"/>',
   grip: '<path d="M9 5h.1M15 5h.1M9 12h.1M15 12h.1M9 19h.1M15 19h.1" stroke-width="3"/>',
   indent: '<path d="M4 5h16M4 19h16m-7-9h7m-7 4h7M4 9l4 3-4 3"/>',
+  key: '<circle cx="8" cy="8" r="4.5"/><path d="m11.3 11.3 8.2 8.2m-3.5-3.5 2.5-2.5m.1 5.1 2.4-2.4"/>',
 };
 
 export function icon(name, className = '') {

@@ -2,6 +2,7 @@ import { icon, safe, syntax } from './ui.mjs';
 import { canRun } from './rules.mjs';
 import { modeRail, activityEditor, windowTop } from './activities.mjs';
 import { MODES, MODE, TOTAL, exercise, earned, lessonCount, literal, pendingMode } from './exercises.mjs';
+import { assetUrl } from './campus-config.mjs';
 
 const eventNames = {
   assign: '更新變量', input: '讀取輸入', output: '顯示輸出', condition: '檢查條件',
@@ -113,7 +114,7 @@ export function testPanel(item, state) {
 function station(level, count) {
   const shop = level.icon === 'shop' || level.id === '09';
   return `<aside class="station" data-tone="${safe(level.tone)}" aria-label="本課進度">
-    ${shop ? '<img src="./assets/shop.webp" alt="" width="880" height="495">' : `<div class="station-emblem">${icon(level.icon)}</div>`}
+    ${shop ? `<img src="${assetUrl('shop.webp')}" referrerpolicy="no-referrer" alt="" width="880" height="495">` : `<div class="station-emblem">${icon(level.icon)}</div>`}
     <div class="station-content"><span class="station-label">本課練習進度</span><strong>${count === MODES.length ? safe(level.effect) : count ? '逐步修復中' : '等候修復'}</strong><div class="station-meter" aria-label="已完成 ${count} 個練習">${MODES.map((_, index) => `<i class="${count > index ? 'lit' : ''}"></i>`).join('')} <span>${count} / ${MODES.length}</span></div></div>
   </aside>`;
 }

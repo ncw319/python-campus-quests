@@ -1,0 +1,44 @@
+/* Account controls keep the map’s paper-and-terracotta palette. */
+.campus-actions { gap: 9px; }
+.campus-actions .secondary { background: #fffaf0; border: 1px solid #ddc6a6; min-height: 48px; }
+.campus-actions .secondary:not(:disabled):hover { background: #f5e5cf; }
+.campus-login, .campus-link { text-decoration: none; }
+.hero .entry-note { max-width: 44ch; margin-top: 7px; font-size: 12px; }
+.campus-guide-note { margin-top: 6px; }
+
+#campus-status:empty { display: none; }
+.campus-state { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; padding: 1px 0; color: var(--sub); font-size: 12px; }
+.campus-state-copy, .campus-state-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 8px; }
+.campus-chip { display: inline-flex; border-radius: 999px; padding: 2px 8px; background: #e7eee2; color: #2e5f44; font-weight: 800; }
+.campus-state-warn .campus-chip { background: #f7e4cc; color: #713720; }
+.campus-error-detail { color: var(--bad); }
+.campus-state-tools > a { display: inline-flex; min-height: 44px; align-items: center; padding-inline: 3px; text-underline-offset: 3px; }
+.campus-gate { padding-block: clamp(22px, 7vw, 72px) 50px; }
+.campus-gate > section { max-width: 660px; margin-inline: auto; padding: clamp(18px, 5vw, 42px); border: 1px solid #e9dac4; border-radius: 22px; background: #fffaed; box-shadow: 0 7px 22px #5444270a; }
+.campus-gate img { margin-bottom: 12px; }
+.campus-gate h1 { margin-block: 3px 8px; font-size: clamp(26px, 4.5vw, 40px); line-height: 1.2; letter-spacing: -.045em; }
+.campus-gate p:not(.eyebrow) { color: var(--sub); }
+.campus-gate-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
+
+.ranking-note, .ranking-empty { color: var(--sub); font-size: 13px; }
+.ranking-empty { padding: 12px 8px; }
+.ranking-me { background: #faf1df; border: 1px solid #eee0c5; border-radius: 10px; padding: 10px 12px; margin: 8px 0 12px; font-size: 13px; }
+.ranking-me strong { color: var(--orange-dark); margin-left: 6px; }
+.ranking-me span { display: block; color: var(--sub); }
+.ranking-table { border-collapse: collapse; width: 100%; text-align: left; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ranking-table th, .ranking-table td { border-bottom: 1px solid var(--stroke); padding: 8px 5px; }
+.ranking-table :last-child:is(th, td) { text-align: right; }
+.ranking-table thead th { color: var(--sub); background: #f7f3e9; }
+.ranking-mine { background: #edf3e9; }
+.ranking-mine small { display: inline-flex; padding-inline: 5px; margin-left: 5px; border-radius: 5px; background: #dcecdf; color: var(--good); }
+.ranking-tools { display: flex; justify-content: end; margin-top: 3px; }
+.dialog { max-height: min(88vh, 720px); overflow: auto; }
+
+@media (max-width: 640px) {
+  .school-header .header-nav[data-key="header-map"] { display: none; }
+}
+@media (max-width: 530px) {
+  .campus-actions .secondary { min-height: 44px; padding-inline: 10px; font-size: 14px; }
+  .campus-state { padding-top: 5px; }
+  .campus-state-tools { gap: 0 8px; }
+}

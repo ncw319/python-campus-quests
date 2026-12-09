@@ -1,41 +1,31 @@
 import { LEVELS, byId, rules, canRun, setTyped } from './rules.mjs';
-import { MODES, MODE, TOTAL, exercise, readProgress } from './exercises.mjs';
+import { MODE, TOTAL, exercise, readProgress } from './exercises.mjs';
 import { completion, footer, guide, header, map } from './map.mjs';
 import { mission, testPanel, exerciseSuccess } from './mission.mjs';
 import { lineNumbers } from './activities.mjs';
+import { proofFor } from './submission.mjs';
+import { campusSession } from './campus.mjs';
+import { loginNotice, rankingFrame, rankingResults, schoolGate, sessionStatus } from './campus-view.mjs';
 
-const storageKey = 'python-campus-quests:v1';
+const school = document.documentElement.dataset.campusMode === 'school';
 const app = document.querySelector('#app');
+const statusBar = document.querySelector('#campus-status');
 const announcer = document.querySelector('#announcement');
 const dialog = document.querySelector('#help-dialog');
-let canSave = true;
 let dialogTrigger;
+let dialogType = '';
+let rankingRequest = 0;
 let draggedRow = null;
-
-function loadProgress() {
-  let raw;
-  try { raw = localStorage.getItem(storageKey); }
-  catch { canSave = false; return []; }
-  try { return readProgress(JSON.parse(raw || '[]')); }
-  catch { return []; }
-}
+let started = false;
+let lastCloudPhase = '';
 
 const kernel = window.GAKernel(rules);
 const api = kernel.api;
 const requestedSeed = new URLSearchParams(location.search).get('seed');
 const seed = /^\d{1,10}$/.test(requestedSeed ?? '') ? Number(requestedSeed) : 1;
 api.reset(seed);
-api.restore({ ...api.snapshot(), completed: loadProgress() });
-window.__GA__ = api;
-
-function persist() {
-  const previouslyAvailable = canSave;
-  try { localStorage.setItem(storageKey, JSON.stringify(kernel.S.completed)); canSave = true; }
-  catch { canSave = false; }
-  const oldFooter = app.querySelector('.site-footer');
-  if (canSave !== previouslyAvailable && oldFooter) oldFooter.outerHTML = footer(canSave);
-  return canSave;
-}
+const cloud = school ? campusSession({ notify: cloudChanged }) : null;
+if (!school) window.__GA__ = api;
 
 function say(message) {
   announcer.textContent = '';
@@ -43,6 +33,7 @@ function say(message) {
 }
 
 function route() {
+  if (school) return 'home';
   const url = new URLSearchParams(location.search);
   const id = url.get('task');
   const mode = url.get('practice');
@@ -51,6 +42,7 @@ function route() {
 }
 
 function syncUrl() {
+  if (school) return;
   const state = kernel.S;
   const url = new URL(location.href);
   if (state.finished) url.searchParams.set('task', 'complete');
@@ -75,6 +67,12 @@ function syncCodeScroll(field) {
 }
 
 function render() {
+  const view = cloud?.state();
+  if (school && view.phase !== 'ready') {
+    app.innerHTML = schoolGate(view) + footer(school);
+    app.setAttribute('aria-busy', String(view.phase === 'loading'));
+    return;
+  }
   const state = kernel.S;
   const active = document.activeElement;
   const focus = active?.dataset.key;
@@ -82,7 +80,7 @@ function render() {
   const previousText = app.querySelector('textarea[data-typed="write"]');
   const textScroll = previousText && [previousText.scrollLeft, previousText.scrollTop];
   const codeScroll = app.querySelector('.code-inner')?.scrollLeft ?? 0;
-  app.innerHTML = header(state) + (state.finished ? completion() : state.active ? mission(state, byId[state.active], LEVELS) : map(state, LEVELS)) + footer(canSave);
+  app.innerHTML = header(state, school) + (state.finished ? completion() : state.active ? mission(state, byId[state.active], LEVELS) : map(state, LEVELS, { school, started })) + footer(school);
   app.setAttribute('aria-busy', 'false');
   markLegal(app);
   const code = app.querySelector('.code-inner');
@@ -103,19 +101,44 @@ function render() {
   }
 }
 
+function warnBeforeLeave(event) {
+  event.preventDefault();
+  event.returnValue = '';
+}
+
+function cloudChanged(view) {
+  const changedPhase = view.phase !== lastCloudPhase;
+  lastCloudPhase = view.phase;
+  if (view.pending) window.addEventListener('beforeunload', warnBeforeLeave);
+  else window.removeEventListener('beforeunload', warnBeforeLeave);
+  if (view.phase === 'ready') {
+    statusBar.innerHTML = sessionStatus(view);
+    const merged = readProgress([...kernel.S.completed, ...view.completed]);
+    if (merged.length !== kernel.S.completed.length) api.restore({ ...api.snapshot(), completed: merged });
+    else if (changedPhase) render();
+  } else {
+    statusBar.innerHTML = '';
+    if (view.phase === 'expired' && changedPhase) {
+      if (dialog.open) dialog.close();
+      api.reset(seed);
+    } else if (changedPhase) render();
+  }
+  if (changedPhase && view.phase !== 'loading') app.querySelector('#main')?.focus({ preventScroll: true });
+}
+
 function dispatch(id, { updateUrl = true } = {}) {
-  if (!id) return;
+  if (!id || (school && cloud.state().phase !== 'ready')) return;
   const changedView = /^(?:home|level-.+|finish)$/.test(id);
   const changedMode = id.startsWith('mode-');
   const focusKey = document.activeElement?.dataset.key;
   if (kernel.S.finished && changedView) {
     api.restore({ ...api.snapshot(), finished: false, active: null, mode: null, edit: null });
   }
-  const before = kernel.S.completed.length;
   const beforeSlot = kernel.S.edit?.slot;
+  if (id.startsWith('level-')) started = true;
   if (!api.step(id)) return;
   if (id === 'run' || id === 'run-all') {
-    const savingFailed = kernel.S.completed.length > before && !persist();
+    if (school) cloud.submit(proofFor(kernel.S));
     const { edit, mode } = kernel.S;
     const result = edit.results[edit.test];
     const message = edit.results.every(item => item?.pass) ? '此練習已完成。' : mode === 'predict'
@@ -127,7 +150,7 @@ function dispatch(id, { updateUrl = true } = {}) {
       testTitle?.focus({ preventScroll: true });
       testTitle?.scrollIntoView({ block: 'nearest' });
     }
-    say(message + (savingFailed ? '瀏覽器未能保存練習進度。' : ''));
+    say(message);
   }
   if (id.startsWith('trace-')) {
     const edit = kernel.S.edit;
@@ -156,12 +179,23 @@ function dispatch(id, { updateUrl = true } = {}) {
   }
 }
 
-function openHelp(mode = 'help') {
+function openDialog(type, contents) {
   if (!dialog.open) dialogTrigger = document.activeElement?.dataset.key;
-  dialog.innerHTML = guide(mode, kernel.S.completed.length > 0, canSave);
+  dialogType = type;
+  dialog.innerHTML = contents;
   dialog.setAttribute('aria-labelledby', 'help-title');
   if (!dialog.open) dialog.showModal();
   else dialog.querySelector('button')?.focus({ preventScroll: true });
+}
+
+async function loadRanking() {
+  if (!school || cloud.state().phase !== 'ready') return;
+  if (dialogType !== 'ranking' || !dialog.open) openDialog('ranking', rankingFrame());
+  const results = dialog.querySelector('[data-ranking-results]');
+  const ticket = ++rankingRequest;
+  results.innerHTML = rankingResults();
+  const result = await cloud.ranking();
+  if (ticket === rankingRequest && dialog.open && dialogType === 'ranking') results.innerHTML = rankingResults(result);
 }
 
 function refreshTyped(field) {
@@ -216,15 +250,19 @@ function indent(remove = false) {
 
 function ui(id) {
   if (id === 'indent' || id === 'outdent') { indent(id === 'outdent'); return; }
-  if (id === 'help' || id === 'reset') openHelp(id);
+  if (id === 'help' || (id === 'reset' && !school)) openDialog(id, guide(id, kernel.S.completed.length > 0, school));
+  if (id === 'login-notice' && !school) openDialog(id, loginNotice());
+  if (id === 'ranking' || id === 'reload-ranking') void loadRanking();
+  if (id === 'reconnect') void cloud?.connect();
+  if (id === 'retry-save') void cloud?.flush();
   if (id === 'close') dialog.close();
-  if (id === 'confirm-reset') {
+  if (id === 'confirm-reset' && !school) {
     if (!dialog.open) return;
+    started = false;
     api.reset(seed);
-    const saved = persist();
     syncUrl();
     dialog.close();
-    say(saved ? '已清除練習進度。' : '本頁已重設，但瀏覽器未能更新已保存的進度。');
+    say('已清除本頁的練習進度。');
     window.scrollTo(0, 0);
     app.querySelector('#main')?.focus({ preventScroll: true });
   }
@@ -235,6 +273,10 @@ app.addEventListener('click', event => {
   if (!control || control.disabled) return;
   if (control.dataset.ui) ui(control.dataset.ui);
   else dispatch(control.dataset.action);
+});
+statusBar?.addEventListener('click', event => {
+  const control = event.target.closest('button[data-ui]');
+  if (control && !control.disabled) ui(control.dataset.ui);
 });
 app.addEventListener('input', event => {
   if (event.target.matches('textarea[data-typed]')) refreshTyped(event.target);
@@ -300,11 +342,22 @@ dialog.addEventListener('click', event => {
   if (control) ui(control.dataset.ui);
 });
 dialog.addEventListener('close', () => {
+  dialogType = '';
+  rankingRequest++;
   if (dialogTrigger) [...app.querySelectorAll('[data-key]')].find(node => node.dataset.key === dialogTrigger)?.focus({ preventScroll: true });
 });
-window.addEventListener('popstate', () => dispatch(route(), { updateUrl: false }));
 kernel.on(render);
-const entry = route();
-if (entry !== 'home') api.step(entry);
-else render();
+if (school) {
+  const revalidate = () => { if (!document.hidden) void cloud.revalidate(); };
+  window.addEventListener('focus', revalidate);
+  window.addEventListener('pageshow', event => { if (event.persisted) revalidate(); });
+  document.addEventListener('visibilitychange', revalidate);
+  void cloud.connect();
+} else {
+  window.addEventListener('popstate', () => dispatch(route(), { updateUrl: false }));
+  const entry = route();
+  started = entry !== 'home';
+  if (started) api.step(entry);
+  else render();
+}
 window.__GA_READY__ = true;

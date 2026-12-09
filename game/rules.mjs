@@ -88,7 +88,7 @@ export function comparePrediction(item, edit, index) {
   const code = programFor(item, 'predict', edit, index);
   const details = runExercise(code, sample, 130);
   const variable = sample.ask === 'variable';
-  const rawValue = variable ? details.trace.at(-1)?.vars[sample.variable] : undefined;
+  const rawValue = variable ? details.trace[details.trace.length - 1]?.vars[sample.variable] : undefined;
   const actual = variable ? (rawValue === undefined ? [] : [rawValue]) : details.output;
   const response = predictionLines(edit.answers[index], !variable && actual.length === 0);
   const normalized = actual.map(line => line.trim());
@@ -135,7 +135,7 @@ function resetResults(edit) {
   edit.panel = 'output';
 }
 
-// Text stays in the page's in-memory draft; it is never persisted or sent to a server.
+// Drafts stay in memory. The school frontend sends proof only after all cases pass.
 export function setTyped(state, mode, value) {
   if (!state.active || state.mode !== mode || typeof value !== 'string') return false;
   const edit = state.edit;

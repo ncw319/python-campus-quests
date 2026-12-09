@@ -9,9 +9,11 @@
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./game/styles.css">
   <link rel="stylesheet" href="./game/practice.css">
+  <link rel="stylesheet" href="./game/campus.css">
 </head>
 <body>
   <a class="skip-link" href="#main">跳至主要內容</a>
+  <div id="campus-status" class="wrap" aria-live="polite"></div>
   <div id="app" aria-busy="true">
     <main id="main" class="wrap loading" tabindex="-1"><h1>Python 校園任務</h1><p>正在載入任務地圖…</p></main>
   </div>
@@ -19,6 +21,6 @@
   <dialog id="help-dialog" class="dialog"></dialog>
   <noscript><p class="wrap">請在瀏覽器啟用 JavaScript，再重新載入本頁。</p></noscript>
   <script src="./game/vendor/ga-kernel.js"></script>
-  <script type="module" src="./game/app.mjs"></script>
+  <script type="module" src="./game/app.mjs?v=1.2.0"></script>
 </body>
 </html>
